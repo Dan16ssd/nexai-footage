@@ -26,6 +26,7 @@ Three files go with this skill. Read them before sourcing anything:
 
 ## 2. Search with Claude in Chrome
 - Use the Claude in Chrome browser tools (load the chrome skill first if the session has one). Open a new tab; do not touch the person's other tabs.
+- No Chrome (for example in the phone app): use web search and web fetch on the same sites instead, and read the licence on each clip's page the same way. If code cannot run or cannot reach the internet, give the person the plan with each clip's page link, licence and credit, and let them download the clips themselves.
 - Group beats by site and search each site once with several queries. Use the search links in SOURCES.md.
 - On each result page, read the licence shown on that page, the author and the size. A clip without a clear licence on its own page is skipped.
 - Prefer, in order: the person's own footage; footage shot in Laos or the right country for the story; real footage over AI-made stock; 1080p or better; 3 to 15 seconds of clean action; no text, logos or watermarks in frame.
