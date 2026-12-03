@@ -24,9 +24,10 @@ Three files go with this skill. Read them before sourcing anything:
 - Ask, or pick a sensible default: shape (16:9, 9:16 or 1:1), keep the clip sound or not (default: no sound, the voice carries it), credits on screen or only in the description.
 - Show the beat plan as a short table. Mark any beat that SAFETY.md does not allow, with the safe alternative. Wait for the person's OK.
 
-## 2. Search with Claude in Chrome
-- Use the Claude in Chrome browser tools (load the chrome skill first if the session has one). Open a new tab; do not touch the person's other tabs.
-- No Chrome (for example in the phone app): use web search and web fetch on the same sites instead, and read the licence on each clip's page the same way. If code cannot run or cannot reach the internet, give the person the plan with each clip's page link, licence and credit, and let them download the clips themselves.
+## 2. Search (the tool first, Chrome only if it is there)
+- Start with the footage tool. It needs no browser: `python3 scripts/footage.py wm-search "QUERY"` (Wikimedia Commons, licence filled in) and `python3 scripts/footage.py yt-search "QUERY"` (YouTube, Creative Commons only). Install what it needs first, with the person's OK: Python 3, ffmpeg, `pip install -U yt-dlp`, and deno for YouTube.
+- Claude in Chrome is optional, for the stock sites (Pexels, Pixabay, Mixkit, Coverr) and for looking at pages. Only use it if its browser tools are actually listed in this session. If they are not, or a call fails once, do not retry and do not ask the person to fix it mid-task: carry on with the tool, web search and web fetch.
+- No Chrome and no way to run code (for example the phone app): use web search and web fetch on the same sites, read the licence on each clip's page, and give the person the plan with each clip's page link, licence and credit to download themselves.
 - Group beats by site and search each site once with several queries. Use the search links in SOURCES.md.
 - On each result page, read the licence shown on that page, the author and the size. A clip without a clear licence on its own page is skipped.
 - Prefer, in order: the person's own footage; footage shot in Laos or the right country for the story; real footage over AI-made stock; 1080p or better; 3 to 15 seconds of clean action; no text, logos or watermarks in frame.

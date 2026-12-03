@@ -29,6 +29,14 @@ In the Claude app or claude.ai: download `find-footage.zip` from the [latest rel
 
 On a phone there is no Claude in Chrome, so Claude searches with web search instead and gives you the plan, the clip links, the licences and the credits. Downloading, checking and cutting the clips need code execution with internet access; if your plan does not allow that, Claude gives you the links to download yourself. For full use (search in Chrome, cut clips), use the Claude desktop app with Claude in Chrome.
 
+## Claude in Chrome is optional
+The skill works without it: it searches Wikimedia Commons and YouTube with its own tool. Chrome only adds the stock sites (Pexels, Pixabay, Mixkit, Coverr).
+If you want Chrome and Claude says it cannot reach it, check:
+1. You use the Claude **desktop app** (Mac or Windows) or Claude Code. The phone app and the claude.ai website cannot control Chrome.
+2. The **Claude in Chrome** extension is installed from the Chrome Web Store, and you are logged in there with the same Claude account.
+3. Google Chrome is open and the extension is switched on. In Claude Code, start it with `claude --chrome` or type `/chrome`.
+4. Your Claude plan includes Claude in Chrome.
+
 ## What is allowed
 - **Sites:** Pexels, Pixabay, Mixkit, Coverr, Wikimedia Commons, Internet Archive (public domain / CC only), NASA, ESA, YouTube videos marked Creative Commons, your own footage, and footage you have permission for. See [SOURCES.md](plugins/footage/skills/find-footage/SOURCES.md).
 - **Content:** see [SAFETY.md](plugins/footage/skills/find-footage/SAFETY.md). Action and tension are fine when they are not graphic; a fight in a story is shown by implication.

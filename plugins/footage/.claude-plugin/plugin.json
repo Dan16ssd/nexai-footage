@@ -1,6 +1,6 @@
 {
   "name": "footage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Find safe, properly licensed b-roll and stock footage with Claude in Chrome, check every clip, keep the credits, cut it ready for the edit. Works with the MBL NexAI Lao voice tools.",
   "author": {"name": "MBL NexAI"},
   "homepage": "https://services.nexai.la",
