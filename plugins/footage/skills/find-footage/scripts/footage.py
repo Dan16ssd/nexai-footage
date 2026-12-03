@@ -8,12 +8,16 @@ Run it inside the project folder (or pass --project DIR). Everything is stored i
   approve ID --note TEXT      after looking at the sheet: safe, clean, usable
   reject ID --why TEXT        after looking at the sheet: not usable (stays listed so it is not fetched again)
   cut ID --in SEC --dur SEC [--size 1920x1080] [--fps 30] [--keep-audio] [--out FILE]
+  yt-search QUERY [--all] [--browser chrome]    search YouTube (Creative Commons only, unless --all = links only)
+  yt-get URL [--section 1:05-1:20] [--own | --owner-checked WHY] [--browser chrome]
+  wm-search QUERY [--images] / wm-get "File:NAME"   Wikimedia Commons with licence + author filled in
   list | check | credits
 Needs Python 3.8+ and ffmpeg/ffprobe (set FFMPEG / FFPROBE if they are not on PATH). No other packages."""
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
 
 FF = os.environ.get("FFMPEG", "ffmpeg")
 FP = os.environ.get("FFPROBE", "ffprobe")
+YT = os.environ.get("YTDLP", "yt-dlp")
 
 LICENCES = {  # name: (credit required, licence page)
     "pexels": (False, "https://www.pexels.com/license/"),
@@ -107,7 +111,7 @@ def record(p, src, a, media_url=""):
     dst = p.path("assets", "raw", cid + ext); shutil.copy2(src, dst)
     p.d["clips"][cid] = {"file": os.path.relpath(dst, p.root), "site": a.site, "page": a.page or "", "media_url": media_url,
                          "author": (a.author or "").strip(), "licence": a.licence, "licence_url": LICENCES[a.licence][1],
-                         "credit_required": LICENCES[a.licence][0], "note": a.note or "", "sha256": h, **info,
+                         "credit_required": LICENCES[a.licence][0], "licence_name": getattr(a, "licence_name", ""), "note": a.note or "", "sha256": h, **info,
                          "added": datetime.datetime.now().isoformat(timespec="seconds"), "status": "unchecked"}
     p.save(); print(f"added {cid}: {dst} {info}\nNext: footage.py sheet {cid}, look at the picture, then approve or reject.")
 
@@ -184,6 +188,102 @@ def cmd_cut(p, a):
     c.setdefault("used", []).append(os.path.relpath(out, p.root)); p.save(); print("cut", out)
 
 
+
+# ---------- YouTube: search anything, download only what its owner licensed for reuse ----------
+def yt(args, browser=""):
+    if not shutil.which(YT): die("yt-dlp is not installed: pip install -U yt-dlp (and install deno for YouTube: https://deno.com)")
+    cmd = [YT, "--no-warnings"] + (["--cookies-from-browser", browser] if browser else []) + args
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode and "not a bot" in r.stderr: die("YouTube asks to confirm you are not a bot: add --browser chrome (uses your own logged-in browser)")
+    return r
+
+
+def cmd_yt_search(p, a):
+    q = urllib.parse.quote_plus(a.query)
+    url = f"https://www.youtube.com/results?search_query={q}" + ("" if a.all else "&sp=EgIwAQ%3D%3D")   # sp = Creative Commons filter
+    r = yt(["--flat-playlist", "-I", f"1:{a.n}", "--print", "%(id)s\t%(duration_string)s\t%(channel)s\t%(title).70s", url], a.browser)
+    rows = [l.split("\t") for l in r.stdout.splitlines() if l.count("\t") == 3 and len(l.split("\t")[0]) == 11]
+    if not rows: die("nothing found" + (f": {r.stderr.strip()[-200:]}" if r.returncode else ""))
+    print(("Creative Commons results" if not a.all else "ALL results (most are NOT free to reuse; only yt-get decides)") + f" for: {a.query}")
+    for vid, d, ch, t in rows: print(f"https://youtu.be/{vid}  {d:>6}  {ch[:28]:28}  {t}")
+    print("Next: footage.py yt-get URL  (it checks the licence and the channel before downloading)")
+
+
+def yt_info(url, browser):
+    r = yt(["-j", "--skip-download", url], browser)
+    if r.returncode: die("cannot read the video: " + r.stderr.strip()[-250:])
+    return json.loads(r.stdout.splitlines()[0])
+
+
+def cmd_yt_get(p, a):
+    if not host_ok(a.url, ["youtube.com", "youtu.be"]): die("give a https YouTube link")
+    j = yt_info(a.url, a.browser); lic = (j.get("license") or "").lower(); ch = j.get("channel") or j.get("uploader") or ""
+    page = j.get("webpage_url") or a.url
+    print(f"{j.get('title')}\nchannel: {ch} (verified: {bool(j.get('channel_is_verified'))})  licence: {j.get('license') or 'standard YouTube licence'}")
+    if a.own:
+        licence, why = "own", "the person says this is their own channel"
+    elif "creative commons" in lic:
+        if not j.get("channel_is_verified") and not a.owner_checked:
+            die("Creative Commons, but from an unverified channel. Many such channels re-upload TV or club footage they do not own, "
+                "so their licence is not valid. Use it only if you checked the channel filmed it itself: add --owner-checked \"why\"")
+        licence, why = "cc-by", a.owner_checked or "verified channel"
+    else:
+        die("this video has the standard YouTube licence: its owner did not allow reuse, so it is not downloaded. "
+            "Use a Creative Commons video, ask the owner for written permission (then --site permission), or use the link only.")
+    out = p.path("assets", "inbox", f"yt_{j['id']}.%(ext)s")
+    args = ["-f", "bv*[height<=1080]+ba/b[height<=1080]/b", "--merge-output-format", "mp4", "-o", out, "--print", "after_move:filepath"]
+    if a.section: args += ["--download-sections", f"*{a.section}"]
+    r = yt(args + [page], a.browser)
+    if r.returncode: die("download failed: " + r.stderr.strip()[-250:])
+    f = r.stdout.strip().splitlines()[-1]
+    a.site, a.page, a.author, a.licence = "youtube", page, ch, licence
+    a.licence_name = "CC BY 3.0" if licence == "cc-by" else ""
+    a.note = (a.note + "; " if a.note else "") + why
+    record(p, f, a, page)
+
+
+# ---------- Wikimedia Commons: search with the licence and author filled in ----------
+def wm_api(params):
+    u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({**params, "format": "json"})
+    return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "footage-finder/0.2"}), timeout=60).read())
+
+
+def wm_licence(m):
+    n = re.sub(r"<[^>]+>", "", (m.get("LicenseShortName") or {}).get("value", "")).lower()
+    if "nc" in n.replace("-", " ").split() or "nd" in n.replace("-", " ").split(): return None
+    if n.startswith("cc by-sa") or n.startswith("cc-by-sa"): return "cc-by-sa"
+    if n.startswith("cc by") or n.startswith("cc-by"): return "cc-by"
+    if n.startswith("cc0"): return "cc0"
+    if "public domain" in n or n == "pd": return "public-domain"
+    return None
+
+
+def cmd_wm_search(p, a):
+    q = a.query + ("" if a.images else " filetype:video")
+    j = wm_api({"action": "query", "generator": "search", "gsrsearch": q, "gsrnamespace": 6, "gsrlimit": a.n, "prop": "imageinfo",
+                "iiprop": "url|size|extmetadata"})
+    pages = sorted(j.get("query", {}).get("pages", {}).values(), key=lambda x: x.get("index", 0))
+    if not pages: die("nothing found")
+    for pg in pages:
+        i = pg["imageinfo"][0]; m = i.get("extmetadata", {}); lic = wm_licence(m)
+        who = re.sub(r"<[^>]+>", "", (m.get("Artist") or {}).get("value", ""))[:30]
+        print(f"{'OK ' + lic if lic else 'NOT ALLOWED':16} {i.get('size', 0) / 1e6:7.1f} MB  {who:30}  {pg['title'][5:][:70]}")
+    print("Next: footage.py wm-get \"File:...\"  (licence and author are filled in)")
+
+
+def cmd_wm_get(p, a):
+    t = a.title if a.title.startswith("File:") else "File:" + a.title
+    pg = next(iter(wm_api({"action": "query", "titles": t, "prop": "imageinfo", "iiprop": "url|size|extmetadata"})["query"]["pages"].values()))
+    if "imageinfo" not in pg: die("no such file on Wikimedia Commons")
+    i = pg["imageinfo"][0]; m = i.get("extmetadata", {}); lic = wm_licence(m)
+    if not lic: die(f"licence not allowed: {(m.get('LicenseShortName') or {}).get('value')}")
+    if i.get("size", 0) > 3 << 30: die("file bigger than 3 GB")
+    a.site, a.licence, a.page = "wikimedia", lic, i["descriptionurl"]
+    a.licence_name = re.sub(r"<[^>]+>", "", (m.get("LicenseShortName") or {}).get("value", "")).strip()
+    a.author = re.sub(r"<[^>]+>", "", (m.get("Artist") or {}).get("value", "")).strip()[:120] or "Wikimedia Commons contributor"
+    a.url = i["url"]; cmd_fetch(p, a)
+
+
 def cmd_list(p, a):
     for k, c in p.d["clips"].items():
         print(f"{k:8} {c['status']:9} {c['site']:9} {c['licence']:13} {c.get('width', '?')}x{c.get('height', '?')} "
@@ -214,7 +314,8 @@ def cmd_credits(p, a):
         if c["status"] != "approved" or not c.get("used"): continue
         who = c["author"] or "unknown author"
         l = f"- {who} / {names.get(c['site'], c['site'])}"
-        if c["licence"] in lic: l += f", {lic[c['licence']]}" + (f" ({c['licence_url']})" if c["licence_url"] else "")
+        if c.get("licence_name"): l += f", {c['licence_name']}"
+        elif c["licence"] in lic: l += f", {lic[c['licence']]}" + (f" ({c['licence_url']})" if c["licence_url"] else "")
         if c["page"]: l += f" - {c['page']}"
         lines.append(l)
     if len(lines) == 2: lines.append("(no clips used yet)")
@@ -237,9 +338,16 @@ def main():
     s = sp.add_parser("cut"); s.add_argument("id"); s.add_argument("--in", dest="start", type=float, required=True)
     s.add_argument("--dur", type=float, required=True); s.add_argument("--size", default="1920x1080"); s.add_argument("--fps", type=int, default=30)
     s.add_argument("--keep-audio", action="store_true"); s.add_argument("--out")
+    s = sp.add_parser("yt-search"); s.add_argument("query"); s.add_argument("-n", type=int, default=15)
+    s.add_argument("--all", action="store_true", help="also show videos that are not Creative Commons (links only)"); s.add_argument("--browser", default="")
+    s = sp.add_parser("yt-get"); s.add_argument("url"); s.add_argument("--section", help="only this part, e.g. 1:05-1:20")
+    s.add_argument("--own", action="store_true", help="the person's own channel"); s.add_argument("--owner-checked", default="")
+    s.add_argument("--browser", default=""); s.add_argument("--id"); s.add_argument("--note", default="")
+    s = sp.add_parser("wm-search"); s.add_argument("query"); s.add_argument("-n", type=int, default=15); s.add_argument("--images", action="store_true")
+    s = sp.add_parser("wm-get"); s.add_argument("title"); s.add_argument("--id"); s.add_argument("--note", default="")
     for n in ("list", "check", "credits"): sp.add_parser(n)
     a = ap.parse_args(); p = Project(a.project)
-    globals()["cmd_" + a.cmd](p, a)
+    globals()["cmd_" + a.cmd.replace("-", "_")](p, a)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,9 @@ A Claude plugin with one skill, **find-footage**. Ask Claude for footage for you
 
 It works well with the [MBL NexAI plugin](https://github.com/Dan16ssd/nexai-claude) for the Lao voice-over.
 
+## Needs
+Python 3, ffmpeg, and for YouTube: `pip install -U yt-dlp` plus [deno](https://deno.com).
+
 ## Install
 In Claude Code:
 ```
@@ -36,6 +39,10 @@ On a phone there is no Claude in Chrome, so Claude searches with web search inst
 ```
 python3 footage.py add FILE --site pexels --page URL --author NAME --licence pexels
 python3 footage.py fetch FILE_URL --site wikimedia --page URL --author NAME --licence cc-by
+python3 footage.py yt-search "cristiano ronaldo"      # YouTube, Creative Commons only
+python3 footage.py yt-get URL --section 1:05-1:20      # checks the licence, then downloads
+python3 footage.py wm-search "Cristiano Ronaldo"       # Wikimedia Commons, licence filled in
+python3 footage.py wm-get "File:NAME"
 python3 footage.py sheet ID        # look at it
 python3 footage.py approve ID --note "checked"   # or: reject ID --why "watermark"
 python3 footage.py cut ID --in 2 --dur 3.5 --size 1080x1920

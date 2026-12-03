@@ -13,7 +13,7 @@ Search these with Claude in Chrome. The licence shown on each clip's own page is
 ## Open archives (credit usually required)
 | `--site` | Search link | `--licence` | Notes |
 |---|---|---|---|
-| wikimedia | https://commons.wikimedia.org/w/index.php?search=QUERY&title=Special:MediaSearch&type=video | cc0, cc-by, cc-by-sa, public-domain | Licence and author are on each file page. CC BY and CC BY-SA must be credited. Good for places in Laos (search "Laos", "Vientiane", "Luang Prabang", "Mekong"). |
+| wikimedia | https://commons.wikimedia.org/w/index.php?search=QUERY&title=Special:MediaSearch&type=video | cc0, cc-by, cc-by-sa, public-domain | Licence and author are on each file page. CC BY and CC BY-SA must be credited. Also has official sport footage, e.g. Real Madrid's own videos (CC BY): use `footage.py wm-search` / `wm-get`. Good for places in Laos (search "Laos", "Vientiane", "Luang Prabang", "Mekong"). |
 | archive | https://archive.org/search?query=QUERY&and%5B%5D=mediatype%3A%22movies%22 | public-domain, cc0, cc-by, cc-by-sa | Only items whose page clearly says public domain or a CC licence. Many uploads are not the uploader's to give: when in doubt, skip. |
 | nasa | https://images.nasa.gov/search?q=QUERY&media=video | public-domain | Space and Earth footage. Do not use the NASA logo or suggest NASA endorses anything. |
 | esa | https://www.esa.int/ESA_Multimedia/Search?SearchText=QUERY | cc-by-sa | Only items marked CC BY-SA 3.0 IGO. Credit "ESA". |
@@ -23,7 +23,7 @@ Search these with Claude in Chrome. The licence shown on each clip's own page is
 |---|---|---|
 | own | own | Footage the person filmed or owns. Ask them to confirm. |
 | permission | permission | Footage they have written permission to use (for example from a partner company). Put who gave it in `--author` and the note in `--note`. |
-| youtube | cc-by | Only videos whose YouTube page shows "Creative Commons Attribution licence (reuse allowed)", or the person's own channel with `--licence own`. Never other YouTube videos. |
+| youtube | cc-by | Use `footage.py yt-search` / `yt-get`: only videos marked "Creative Commons Attribution licence (reuse allowed)" from verified channels, or the person's own channel (`--own`). Standard-licence videos are links only. |
 
 ## Not allowed
 Any site not listed above; Google image or video search results (they are not a licence); social-media posts; film, TV, news or music-video clips; stock-site preview files with watermarks; CC NonCommercial (NC) or NoDerivatives (ND) licences (edits and paid use are not allowed); "free" clips whose page shows no licence; anything behind a login or paywall.

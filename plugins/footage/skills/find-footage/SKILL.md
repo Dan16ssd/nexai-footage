@@ -1,6 +1,6 @@
 ---
 name: find-footage
-description: Use when someone asks Claude to find, pull, download or source footage, b-roll, stock video, cutaways, background clips or pictures for a video, advert, reel, story or presentation, or says "/find-footage". Sources only safe, properly licensed clips, using Claude in Chrome to search the free-licence sites.
+description: Use when someone asks Claude to find, pull, download or source footage, b-roll, stock video, cutaways, background clips or pictures for a video, advert, reel, story or presentation, or says "/find-footage". Searches YouTube, Wikimedia Commons and free stock sites (with Claude in Chrome or the footage tool) and keeps only safe clips whose owners allow reuse.
 ---
 
 # Find footage (safe, licensed b-roll)
@@ -14,7 +14,7 @@ Three files go with this skill. Read them before sourcing anything:
 
 ## The four rules
 1. **Safe content only.** Follow SAFETY.md: no sexual content, no graphic violence, no hate, nothing that harms children, no misleading use of real people or real events. If a beat asks for something on the list, say so plainly in one line and offer a safe way to show the same idea.
-2. **Licensed sources only.** Use the sites in SOURCES.md, the person's own footage, or footage they have written permission for. Never rip films, TV, music videos or random YouTube uploads. Never remove watermarks. Never get around logins, paywalls or download blocks.
+2. **Licensed sources only.** Use the sites in SOURCES.md, the person's own footage, or footage they have written permission for. Never rip films, TV, music videos, or YouTube videos with the standard licence. Never remove watermarks. Never get around logins, paywalls or download blocks.
 3. **Every clip is looked at.** Before a clip is used, make its contact sheet (`footage.py sheet`) and look at it. Check for unsafe content, watermarks, burned-in captions, logos and AI-looking glitches. Then `approve` or `reject` it.
 4. **Every clip keeps its credit.** Record the page, author and licence when the clip is added. The `credits` command writes CREDITS.txt for the video description or end card.
 
@@ -33,6 +33,15 @@ Three files go with this skill. Read them before sourcing anything:
 - For a taste beat (mood, emotion, style), bring 2 or 3 candidates and let the person pick. For an obvious beat (a named place, an object), bring the one best clip.
 - Time box: about 5 minutes per beat. If a beat fails twice, drop it and say so.
 
+## 2b. YouTube, famous people and sport
+- Search YouTube with the tool (Creative Commons results only): `python3 scripts/footage.py yt-search "cristiano ronaldo goal"`. Add `--all` to see every result as links only.
+- Download with `python3 scripts/footage.py yt-get URL --section 1:05-1:20`. It reads the video's licence and only downloads Creative Commons videos from verified channels (or the person's own channel with `--own`). Standard-licence videos are refused: give the person the link and timestamps instead.
+- An unverified channel marked Creative Commons is often a re-upload of TV or club footage it does not own. Use it only if the channel clearly filmed it itself, with `--owner-checked "why"`.
+- If YouTube says "confirm you are not a bot", add `--browser chrome` so yt-dlp uses the person's own browser login. yt-dlp needs deno installed for YouTube.
+- Many official clubs, agencies and governments publish under CC BY. For example, Real Madrid's official videos (Ronaldo, matches, training) are CC BY. Search Wikimedia Commons, which keeps copies with the licence checked: `python3 scripts/footage.py wm-search "Cristiano Ronaldo"`, then `wm-get "File:NAME"` (licence and author are filled in). Use `--images` for photos.
+- Footage of famous people is fine for news, tributes, sports talk and education. Never put it in an advert or a product promo: that suggests the person endorses it, and a CC licence does not cover the person's image rights or the club's trademarks.
+- With Claude in Chrome: on YouTube, use Filters, then Creative Commons; on the video page, the licence is at the end of the description ("Creative Commons Attribution licence (reuse allowed)").
+
 ## 3. Download and record
 - Use the site's own download button in Chrome, or the direct file link the page gives, and save into the project's `assets/inbox/`.
 - Record each clip straight away:
@@ -44,7 +53,7 @@ Three files go with this skill. Read them before sourcing anything:
 ## 4. Check every clip
 - `python3 scripts/footage.py sheet CLIP_ID`, then look at the picture it saves. It shows frames from across the whole clip, not only the start.
 - Check it against SAFETY.md and the reject list below. Then run `approve CLIP_ID --note "..."` or `reject CLIP_ID --why "..."`.
-- Reject when any frame shows: anything on the SAFETY.md list; a watermark or stock-site preview mark; burned-in captions or subtitles; name tags of strangers; brand logos as the main subject; obvious AI glitches (melted hands, warped text); low resolution or heavy shake.
+- Reject when any frame shows: anything on the SAFETY.md list; a watermark or stock-site preview mark (a small badge of the footage's own owner, such as the club on its own official video, is fine); burned-in captions or subtitles; name tags of strangers; brand logos as the main subject; obvious AI glitches (melted hands, warped text); low resolution or heavy shake.
 
 ## 5. Cut and place
 - `python3 scripts/footage.py cut CLIP_ID --in 2.0 --dur 3.5 --size 1920x1080` gives a silent, full-frame, constant-frame-rate clip in `assets/cut/`. It only cuts approved clips.
