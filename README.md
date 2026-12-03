@@ -16,12 +16,13 @@ In Claude Code:
 /plugin marketplace add Dan16ssd/nexai-footage
 /plugin install footage@mbl-nexai-footage
 ```
-In the Claude app or claude.ai: download `find-footage.zip` from the [latest release](https://github.com/Dan16ssd/nexai-footage/releases/latest), then upload it under Settings, Capabilities, Skills. You need the Claude in Chrome extension for searching, and Python 3 plus ffmpeg on your computer for checking and cutting.
+In the Claude app or claude.ai: download `find-footage.zip` from the [latest release](https://github.com/Dan16ssd/nexai-footage/releases/latest), then in Claude go to Customize, Skills, tap +, Create skill, Upload a skill, and choose the zip (Pro, Max, Team or Enterprise plan, with code execution on). You need the Claude in Chrome extension for searching, and Python 3 plus ffmpeg on your computer for checking and cutting.
 
 ### On a phone
 1. Open https://github.com/Dan16ssd/nexai-footage/releases/latest in the phone's browser and download `find-footage.zip`. Do not unzip it.
-2. Open https://claude.ai in the phone's browser and sign in. Go to Settings, Capabilities. Turn on code execution, then under Skills tap Upload skill and choose the zip.
-3. Open the Claude app. The skill is on your account, so it works there too. Ask, for example: "find footage of the Mekong at sunset for a 30 second advert".
+2. Open https://claude.ai in the phone's browser and sign in. In Settings, Capabilities, turn on code execution ("Create and edit files").
+3. Go to Customize, Skills, tap +, then Create skill, Upload a skill, and choose the zip. Custom skills need a paid plan (Pro, Max, Team or Enterprise).
+4. Open the Claude app. The skill is on your account, so it works there too. Ask, for example: "find footage of the Mekong at sunset for a 30 second advert".
 
 On a phone there is no Claude in Chrome, so Claude searches with web search instead and gives you the plan, the clip links, the licences and the credits. Downloading, checking and cutting the clips need code execution with internet access; if your plan does not allow that, Claude gives you the links to download yourself. For full use (search in Chrome, cut clips), use the Claude desktop app with Claude in Chrome.
 
