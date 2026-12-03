@@ -13,7 +13,7 @@ Run it inside the project folder (or pass --project DIR). Everything is stored i
   wm-search QUERY [--images] / wm-get "File:NAME"   Wikimedia Commons with licence + author filled in
   list | check | credits
 Needs Python 3.8+ and ffmpeg/ffprobe (set FFMPEG / FFPROBE if they are not on PATH). No other packages."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, urllib.error, urllib.parse, urllib.request
 
 FF = os.environ.get("FFMPEG", "ffmpeg")
 FP = os.environ.get("FFPROBE", "ffprobe")
@@ -44,6 +44,22 @@ SITES = {  # name: (allowed licences, page hosts, direct-download hosts)
     "own": ({"own"}, [], []),
     "permission": ({"permission"}, [], []),
 }
+UA = "NexAIFootage/0.2.2 (https://github.com/Dan16ssd/nexai-footage) python-urllib"   # Wikimedia asks for a named client + contact page
+
+
+def open_url(url, tries=4):
+    """GET with a proper client name; on 429/503 wait as the site asks (Retry-After, else 15, 30, 60 s) and try again."""
+    import time
+    for k in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or k == tries - 1:
+                die(f"{e.code} from {urllib.parse.urlparse(url).hostname}" + (": too many requests, try again in a few minutes" if e.code == 429 else ""))
+            ra = e.headers.get("Retry-After", ""); wait = min(int(ra) if ra.isdigit() else 15 * 2 ** k, 120)
+            print(f"{e.code}: the site asks to slow down, waiting {wait} s ({k + 1}/{tries - 1})", flush=True); time.sleep(wait)
+
+
 MEDIA = (".mp4", ".mov", ".webm", ".mkv", ".m4v", ".jpg", ".jpeg", ".png", ".webp")
 
 
@@ -133,8 +149,7 @@ def cmd_fetch(p, a):
     name = re.sub(r"[^A-Za-z0-9._-]", "_", name)[-80:]
     if not name.lower().endswith(MEDIA): name += ".mp4"
     out = p.path("assets", "inbox", name)
-    req = urllib.request.Request(a.url, headers={"User-Agent": "Mozilla/5.0 (footage-finder)"})
-    with urllib.request.urlopen(req, timeout=60) as r, open(out + ".part", "wb") as f:
+    with open_url(a.url) as r, open(out + ".part", "wb") as f:
         if not host_ok(r.geturl(), hosts + SITES[a.site][1]): die("the link redirected off the site")
         ct = r.headers.get("Content-Type", "")
         if not ct.startswith(("video/", "image/", "application/octet-stream")): die(f"the link is not a video or picture ({ct})")
@@ -245,7 +260,7 @@ def cmd_yt_get(p, a):
 # ---------- Wikimedia Commons: search with the licence and author filled in ----------
 def wm_api(params):
     u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({**params, "format": "json"})
-    return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "footage-finder/0.2"}), timeout=60).read())
+    with open_url(u) as r: return json.loads(r.read())
 
 
 def wm_licence(m):
@@ -267,7 +282,7 @@ def cmd_wm_search(p, a):
     for pg in pages:
         i = pg["imageinfo"][0]; m = i.get("extmetadata", {}); lic = wm_licence(m)
         who = re.sub(r"<[^>]+>", "", (m.get("Artist") or {}).get("value", ""))[:30]
-        print(f"{'OK ' + lic if lic else 'NOT ALLOWED':16} {i.get('size', 0) / 1e6:7.1f} MB  {who:30}  {pg['title'][5:][:70]}")
+        print(f"{'OK ' + lic if lic else 'NOT ALLOWED':16} {i.get('size', 0) / 1e6:7.1f} MB  {who:30}  \"{pg['title']}\"")
     print("Next: footage.py wm-get \"File:...\"  (licence and author are filled in)")
 
 
