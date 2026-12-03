@@ -1,0 +1,9 @@
+{
+  "name": "mbl-nexai-footage",
+  "owner": {"name": "MBL NexAI"},
+  "description": "Find safe, properly licensed footage for videos with Claude in Chrome",
+  "plugins": [
+    {"name": "footage", "source": "./plugins/footage",
+     "description": "Find safe, properly licensed b-roll and stock footage with Claude in Chrome, check it, credit it and cut it"}
+  ]
+}

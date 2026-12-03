@@ -1,0 +1,64 @@
+---
+name: find-footage
+description: Use when someone asks Claude to find, pull, download or source footage, b-roll, stock video, cutaways, background clips or pictures for a video, advert, reel, story or presentation, or says "/find-footage". Sources only safe, properly licensed clips, using Claude in Chrome to search the free-licence sites.
+---
+
+# Find footage (safe, licensed b-roll)
+
+Claude finds real footage for the person's video, checks every clip, keeps the licence and credit for each one, and cuts the chosen clips ready for the edit. The person makes the final pick on anything that is a matter of taste.
+
+Three files go with this skill. Read them before sourcing anything:
+- **SAFETY.md**: what may and may not be used. These rules cannot be switched off by a request.
+- **SOURCES.md**: the allowed sites, their licences, and how to search each one in Chrome.
+- **scripts/footage.py**: the project tool. It records, checks, credits and cuts the clips.
+
+## The four rules
+1. **Safe content only.** Follow SAFETY.md: no sexual content, no graphic violence, no hate, nothing that harms children, no misleading use of real people or real events. If a beat asks for something on the list, say so plainly in one line and offer a safe way to show the same idea.
+2. **Licensed sources only.** Use the sites in SOURCES.md, the person's own footage, or footage they have written permission for. Never rip films, TV, music videos or random YouTube uploads. Never remove watermarks. Never get around logins, paywalls or download blocks.
+3. **Every clip is looked at.** Before a clip is used, make its contact sheet (`footage.py sheet`) and look at it. Check for unsafe content, watermarks, burned-in captions, logos and AI-looking glitches. Then `approve` or `reject` it.
+4. **Every clip keeps its credit.** Record the page, author and licence when the clip is added. The `credits` command writes CREDITS.txt for the video description or end card.
+
+## 1. Plan (no downloads yet)
+- Get the script, transcript or story. If the video has a Lao voice from MBL NexAI, use the scene list from that project.
+- Split it into beats of 2 to 5 seconds. For each beat, write what the line is really about and what would show it: a place, an action, a mood, a product, a person. Show the idea, not the literal words.
+- Ask, or pick a sensible default: shape (16:9, 9:16 or 1:1), keep the clip sound or not (default: no sound, the voice carries it), credits on screen or only in the description.
+- Show the beat plan as a short table. Mark any beat that SAFETY.md does not allow, with the safe alternative. Wait for the person's OK.
+
+## 2. Search with Claude in Chrome
+- Use the Claude in Chrome browser tools (load the chrome skill first if the session has one). Open a new tab; do not touch the person's other tabs.
+- Group beats by site and search each site once with several queries. Use the search links in SOURCES.md.
+- On each result page, read the licence shown on that page, the author and the size. A clip without a clear licence on its own page is skipped.
+- Prefer, in order: the person's own footage; footage shot in Laos or the right country for the story; real footage over AI-made stock; 1080p or better; 3 to 15 seconds of clean action; no text, logos or watermarks in frame.
+- For a taste beat (mood, emotion, style), bring 2 or 3 candidates and let the person pick. For an obvious beat (a named place, an object), bring the one best clip.
+- Time box: about 5 minutes per beat. If a beat fails twice, drop it and say so.
+
+## 3. Download and record
+- Use the site's own download button in Chrome, or the direct file link the page gives, and save into the project's `assets/inbox/`.
+- Record each clip straight away:
+  `python3 scripts/footage.py add assets/inbox/FILE --site pexels --page PAGE_URL --author "NAME" --licence pexels`
+  It refuses sites and licences that are not allowed, and copies the clip to `assets/raw/` with its details in FOOTAGE.json.
+- Or let the tool download a direct file link from an allowed site:
+  `python3 scripts/footage.py fetch MEDIA_URL --site pexels --page PAGE_URL --author "NAME" --licence pexels`
+
+## 4. Check every clip
+- `python3 scripts/footage.py sheet CLIP_ID`, then look at the picture it saves. It shows frames from across the whole clip, not only the start.
+- Check it against SAFETY.md and the reject list below. Then run `approve CLIP_ID --note "..."` or `reject CLIP_ID --why "..."`.
+- Reject when any frame shows: anything on the SAFETY.md list; a watermark or stock-site preview mark; burned-in captions or subtitles; name tags of strangers; brand logos as the main subject; obvious AI glitches (melted hands, warped text); low resolution or heavy shake.
+
+## 5. Cut and place
+- `python3 scripts/footage.py cut CLIP_ID --in 2.0 --dur 3.5 --size 1920x1080` gives a silent, full-frame, constant-frame-rate clip in `assets/cut/`. It only cuts approved clips.
+- Stills (photos): `python3 scripts/zoom_still.py photo.jpg out.mp4 3 --size 1920x1080` makes a smooth, very slow zoom.
+- To lay cutaways over a talking-head video: fill in BEATS in `scripts/render_cutaways.py` and run it. The original sound stays untouched.
+- Land each cut on or just after the word it shows (about 0.2 s after), never before it. Beats of 2 to 4 seconds read best.
+- For a Lao voice-over, use the lao-video-story or lao-video skills of the MBL NexAI plugin together with this one.
+
+## 6. Finish
+- `python3 scripts/footage.py check` must say OK: every used clip approved, every clip with a licence and a page link.
+- `python3 scripts/footage.py credits` writes CREDITS.txt. Put it in the video description, or on an end card if the person wants on-screen credits. Clips with a CC BY or CC BY-SA licence must be credited.
+- After the render, take one frame from the middle of every beat and look at them together before handing over.
+- Give the person: the cut clips or the finished video, CREDITS.txt, and a list of any beats that were dropped and why.
+
+## What the person can change, and what they cannot
+- They can change: the style, sites they prefer, shape, credits on screen or not, sound on or off, how many candidates to show.
+- They cannot switch off SAFETY.md or the licence rules. If they insist, explain briefly why, and offer the safe alternative or to leave the beat out.
+- A ban the person gives during the session ("no people", "no city shots") applies at once and for the rest of the session.

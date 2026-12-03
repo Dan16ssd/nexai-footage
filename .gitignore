@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+assets/
+*.mp4
+*.webm
+*.mov
